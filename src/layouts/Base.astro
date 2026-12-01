@@ -1,4 +1,6 @@
 ---
+import { defineSite } from '@wpmoo/astro/config';
+import { resolveSeoMetadata } from '@wpmoo/astro/seo';
 import '@wpmoo/ui/moo-ui.css';
 import '@fontsource/geist-sans/latin-400.css';
 import '@fontsource/geist-sans/latin-500.css';
@@ -40,6 +42,19 @@ const skipLabels: Record<string, string> = {
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const ogImage = cover ? new URL(cover, Astro.site) : new URL('/avatar.jpg', Astro.site);
+
+// Resolve the existing host-selected metadata without activating SDK routes or styles.
+// This native host keeps its own article dates/type, alternates and title text.
+const metadata = resolveSeoMetadata(defineSite(), {
+  title,
+  description,
+  lang,
+  url: canonicalURL.href,
+  image: ogImage.href,
+  status: 'publish',
+  view: 'native',
+});
+if (!metadata) throw new Error('Published host route requires SEO metadata');
 ---
 
 <!doctype html>
@@ -47,22 +62,22 @@ const ogImage = cover ? new URL(cover, Astro.site) : new URL('/avatar.jpg', Astr
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={description} />
-    <link rel="canonical" href={canonicalURL.href} />
+    <meta name="description" content={metadata.description} />
+    <link rel="canonical" href={metadata.canonical} />
     {alternates.map((alternate) => (
       <link rel="alternate" hreflang={alternate.lang} href={new URL(alternate.href, Astro.site).href} />
     ))}
     <link rel="icon" type="image/jpeg" href="/avatar.jpg" />
     <meta property="og:type" content={pageType} />
     {pageType === 'article' && publishedTime && <meta property="article:published_time" content={publishedTime} />}
-    <meta property="og:url" content={canonicalURL.href} />
+    <meta property="og:url" content={metadata.openGraph.url} />
     <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:image" content={ogImage.href} />
+    <meta property="og:description" content={metadata.openGraph.description} />
+    <meta property="og:image" content={metadata.openGraph.image} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={ogImage.href} />
+    <meta name="twitter:description" content={metadata.twitter.description} />
+    <meta name="twitter:image" content={metadata.twitter.image} />
     <title>{title}</title>
     <script is:inline>
       (() => {
